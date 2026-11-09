@@ -10,7 +10,7 @@ import { ADMIN, API_URL } from "./env";
 import { codeIn, logSize, waitForMail } from "./mail";
 
 export type Role = "student" | "company" | "mentor";
-export type TestUser = { role: Role; name: string; email: string; password: string; token: string; id: string };
+export type TestUser = { role: Role; name: string; email: string; password: string; token: string; id: string; signupMailSince?: number };
 
 const rand = () => crypto.randomBytes(4).toString("hex");
 export const randomIp = () => `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
@@ -32,17 +32,22 @@ export async function api<T = any>(path: string, { method = "GET", token, body, 
 
 export async function register(role: Role, overrides: Partial<{ name: string; email: string; password: string }> = {}): Promise<TestUser> {
   const id = rand();
+  const since = logSize(); // registration emails a code straight away
   const user = { role, name: overrides.name || `E2E ${role} ${id}`, email: overrides.email || `e2e-${role}-${id}@example.com`, password: overrides.password || "e2e-user-pass-1" };
   const res = await api<{ token: string; user: { id: string } }>("/auth/register", { method: "POST", body: { ...user } });
   expect(res.status, `register ${role}`).toBe(201);
-  return { ...user, token: res.data.token, id: res.data.user.id };
+  return { ...user, token: res.data.token, id: res.data.user.id, signupMailSince: since };
 }
 
 /** Confirms the email the way a person does: ask for a code, read it from the email, enter it. */
-export async function verifyEmail(user: { email: string; token: string }) {
-  const since = logSize();
-  const sent = await api("/auth/verification/request", { method: "POST", token: user.token, body: {} });
-  expect(sent.status, "request verification code").toBe(200);
+export async function verifyEmail(user: { email: string; token: string; signupMailSince?: number }) {
+  let since = user.signupMailSince;
+  if (since === undefined) {
+    // No signup email to read (the CLI-seeded admin): ask for a code.
+    since = logSize();
+    const sent = await api("/auth/verification/request", { method: "POST", token: user.token, body: {} });
+    expect(sent.status, "request verification code").toBe(200);
+  }
   const code = codeIn(await waitForMail(user.email, { since }));
   const confirmed = await api("/auth/verification/confirm", { method: "POST", token: user.token, body: { code } });
   expect(confirmed.status, "confirm verification code").toBe(200);

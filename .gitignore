@@ -77,3 +77,7 @@ pids/
 
 # Misc
 *.tgz
+# End-to-end test output
+frontend/e2e/.tmp/
+frontend/playwright-report/
+frontend/test-results/

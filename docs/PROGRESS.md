@@ -41,6 +41,8 @@ Living status report. Update at the end of each work session.
 - **Phase 4 so far (2026-11-06):** 4.1 revocable and renewing logins plus per-account login throttle; 4.2 audit log, operator alerts, monitoring, readiness, error screens, and a fix for stack traces reaching clients (S-18); 4.3 content-based image checks and pluggable storage with a Supabase driver written from the official docs. 334 backend tests. 4.4 frontend security headers and CSP, verified in a real browser (28 pages and admin tabs, with a negative control; the check caught that the first policy would have blocked Google Fonts). Token renewal across origins and 'Sign out on all devices' verified in the browser. 4.5 wrap-up done: SECURITY, TESTING, AGENT and PLAN updated. 334 backend tests (65 without a database), 93.98% line / 81.74% branch coverage.
 - **Environment change:** to read Supabase's docs, a personal Claude environment named `excel-connect-hub` was created (with your approval) allowing `supabase.com` and `supabase.github.io`, and this session was moved onto it. Your Default environment was not changed. You can delete that environment in settings if you no longer want those hosts allowed.
 
+- **Phase 5 so far (2026-11-09):** end-to-end suite built and passing locally (21 runs, desktop and phone), mutation-checked, stable under load; CI `e2e` job added (first GitHub run not yet seen). Staging kit (Render blueprint, runbook, smoke script) not started: needs the Render docs, so `render.com` must be allowed in the environment first.
+
 ## Not verified
 
 - Never ran the API against Postgres or exercised any endpoint (no DB in this environment).

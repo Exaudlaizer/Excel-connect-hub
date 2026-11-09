@@ -5,6 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versions are no
 ## [Unreleased]
 
 ### Added
+- End-to-end suite (`frontend/e2e`, Playwright) and a CI `e2e` job: real browser, real API, throwaway Postgres, no test-only backdoors (codes are read from the API log). Desktop and phone viewport. Mutation-checked and run under CPU load.
 - Test suite (`backend/tests`, Node test runner + Supertest) and GitHub Actions CI (empty-DB migration x2, tests against Postgres 16, audit, `tsc`, lint, build).
 - `backend/src/utils/entitlements.js`: single place for plan limits.
 - `DB_SSL`, `DB_SSL_CA`, `DB_POOL_MAX` and opt-in `DB_RLS` (Supabase row-level security) settings.

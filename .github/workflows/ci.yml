@@ -75,3 +75,61 @@ jobs:
       - name: Dependency audit (informational)
         continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
+
+  # Real browser against the real API, a production build of the site and a
+  # throwaway Postgres (see docs/TESTING.md). Email codes are read from the API's
+  # console log, so no test-only backdoor exists in the application.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ech_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ech_e2e
+      E2E_SKIP_BUILD: "1" # built explicitly below, with the API address the tests use
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+      - name: Build the site the way the tests run it
+        working-directory: frontend
+        run: npx next build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5100/api
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        working-directory: frontend
+        run: npx playwright test
+      - name: Keep the report and traces when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            frontend/e2e/.tmp/api.log
+          retention-days: 7

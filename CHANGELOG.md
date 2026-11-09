@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versions are no
 ## [Unreleased]
 
 ### Added
+- Staging kit: `render.yaml` (Render Blueprint, free plan, fields checked against Render's docs), `docs/STAGING.md` runbook, `scripts/smoke-staging.mjs` (deployed-environment smoke test, rehearsed locally with negative controls), and `AUTO_MIGRATE=true` (applies the idempotent migration when the API boots, for hosts without a shell or pre-deploy step such as Render's free plan; `migrate.js` now exports `runMigrations()`). Tests: `auto-migrate.test.js`, `cors.test.js`.
+
+### Fixed
+- A request from a non-allowed origin returned HTTP 500 (and raised the 5xx operator alert) instead of being refused without CORS headers (SECURITY S-19).
+- The frontend really ships Next.js 14.2.35 and `eslint-config-next` 14.2.35 now. The 2026-11-05 entry below claims this bump but it was never committed; corrected.
+
+### Added (earlier)
 - End-to-end suite (`frontend/e2e`, Playwright) and a CI `e2e` job: real browser, real API, throwaway Postgres, no test-only backdoors (codes are read from the API log). Desktop and phone viewport. Mutation-checked and run under CPU load.
 - Test suite (`backend/tests`, Node test runner + Supertest) and GitHub Actions CI (empty-DB migration x2, tests against Postgres 16, audit, `tsc`, lint, build).
 - `backend/src/utils/entitlements.js`: single place for plan limits.

@@ -54,6 +54,10 @@ Done: authorization matrix over all routes, verification gate, OTP, password res
 - [ ] Swahili UI
 - [ ] Admin audit log (S-8)
 
+## Phase 5 status: staging and end-to-end (2026-11-09)
+
+Done: Playwright end-to-end suite (21 runs, desktop and phone, mutation-checked, stable under CPU load, CI `e2e` job green on GitHub); staging kit (`render.yaml`, `docs/STAGING.md`, `scripts/smoke-staging.mjs`, `AUTO_MIGRATE`), rehearsed locally. Remaining: **you create the Supabase project, Render service and Vercel settings from `docs/STAGING.md`, then the smoke test runs against them**; payments sandbox testing (no Tanzanian gateway driver yet); Next.js 15/16 upgrade; load check.
+
 ## Phase 4 status: hardening and operations (2026-11-06)
 
 Done: revocable and renewing logins, per-account login throttle, audit log with an admin Activity tab, operator email alerts, optional Sentry, request ids, readiness endpoint, crash handler, error screens, content-based image checks, pluggable image storage with a Supabase driver, frontend security headers and CSP (browser-verified). Remaining from the original outline: nothing, except the known gaps recorded in SECURITY.md (token still in localStorage, `'unsafe-inline'` scripts, Supabase driver not yet tried on a real project, no pruning of orphaned files in a Supabase bucket).

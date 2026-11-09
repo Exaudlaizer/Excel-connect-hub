@@ -1,5 +1,7 @@
 # Deployment
 
+**Staging on Supabase + Render + Vercel (free plans): follow [STAGING.md](STAGING.md).** It has the step-by-step runbook, the variable table, troubleshooting, and the smoke test (`scripts/smoke-staging.mjs`) that proves a deployed copy works. `render.yaml` at the repo root is the Render Blueprint. On a host with no shell or pre-deploy step, set `AUTO_MIGRATE=true` so the (idempotent) migration runs when the API boots; single instance only.
+
 ## Topology
 
 | Part | Where | Why |

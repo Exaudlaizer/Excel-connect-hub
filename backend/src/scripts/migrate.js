@@ -386,7 +386,12 @@ if (process.env.DB_RLS === "true") {
   );
 }
 
-async function run() {
+/**
+ * Applies the migration. Also used at boot when AUTO_MIGRATE=true (server.js),
+ * for hosts that cannot run a one-off command; it never closes the pool, so the
+ * caller decides.
+ */
+async function runMigrations() {
   await sequelize.authenticate();
 
   // A brand-new database has no tables for the steps below to alter. `sync()`
@@ -411,11 +416,16 @@ async function run() {
   }
 
   console.log("\nMigration complete.");
-  await sequelize.close();
 }
 
-run().catch(async (error) => {
-  console.error("\nMigration failed:", error.message);
-  await sequelize.close().catch(() => {});
-  process.exit(1);
-});
+module.exports = { runMigrations };
+
+if (require.main === module) {
+  runMigrations()
+    .then(() => sequelize.close())
+    .catch(async (error) => {
+      console.error("\nMigration failed:", error.message);
+      await sequelize.close().catch(() => {});
+      process.exit(1);
+    });
+}

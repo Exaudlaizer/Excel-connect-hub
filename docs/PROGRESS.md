@@ -11,8 +11,8 @@ Living status report. Update at the end of each work session.
 | Frontend | 🟢 Builds | 19 pages; `next build` passes on 14.2.35 |
 | Database / migrations | 🟡 | Idempotent `db:migrate` exists; no migration history tool |
 | Billing | 🟡 | Built but intentionally disabled; paid-plan benefits not implemented |
-| Tests | 🔴 | None |
-| CI/CD | 🔴 | None |
+| Tests | 🟢 | 339 backend tests, 21 end-to-end runs (desktop and phone) |
+| CI/CD | 🟢 | GitHub Actions: backend, frontend, e2e |
 | Documentation | 🟢 | This doc set |
 | Security | 🟡 | No High findings open; see SECURITY.md |
 | Deployment | 🟡 | Config for Vercel frontend; API host undecided |
@@ -43,10 +43,12 @@ Living status report. Update at the end of each work session.
 
 - **Phase 5 so far (2026-11-09):** end-to-end suite built and passing locally (21 runs, desktop and phone), mutation-checked, stable under load; CI `e2e` job added (first GitHub run not yet seen). Staging kit (Render blueprint, runbook, smoke script) not started: needs the Render docs, so `render.com` must be allowed in the environment first.
 
+- **Phase 5 staging kit (2026-11-09):** `render.yaml`, `docs/STAGING.md`, `scripts/smoke-staging.mjs` and `AUTO_MIGRATE` written from Render's and Supabase's official docs and rehearsed locally (production boot guards accept the blueprint's exact settings; 14 of 14 tables get RLS on first boot; the smoke script passes on a local stack and fails on wrong origin, wrong password and a leaking REST stand-in). The rehearsal found and fixed S-19 (CORS 500). **Correction:** the Next.js 14.2.35 bump recorded on 2026-11-05 was never committed; applied and verified on 2026-11-09. 339 backend tests, 21 end-to-end runs, CI green on `c3aa6f1` including the new `e2e` job. **Nothing has run on real Render, Supabase or Vercel yet.**
+
 ## Not verified
 
-- Never ran the API against Postgres or exercised any endpoint (no DB in this environment).
-- Never ran the frontend in a browser.
+- Real infrastructure: nothing has run on Render, Supabase (database TLS against the pooler, Storage driver, RLS through the REST API) or Vercel yet. Locally everything runs against Postgres 16 and a real browser.
+- Payments against a real gateway sandbox (no Tanzanian gateway driver exists yet).
 - Email sending only tested through nodemailer's JSON transport, not real SMTP.
 - README/docs claims about per-route permissions beyond jobs/admin/users were inferred; see ARCHITECTURE.md note.
 

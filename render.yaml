@@ -1,0 +1,68 @@
+# Render Blueprint for the STAGING API (docs/STAGING.md). Every field below was
+# checked against https://render.com/docs/blueprint-spec on 2026-11-09.
+#
+# Secrets are declared with `sync: false`: Render asks for them in the dashboard
+# and they never enter git. Free plan facts (https://render.com/docs/free): the
+# service sleeps after 15 minutes without traffic and takes about a minute to wake;
+# its filesystem is wiped on every restart (so uploads must go to Supabase
+# Storage); there is no shell or one-off job; outbound SMTP ports 25/465/587 are
+# blocked. `preDeployCommand` is paid-only, which is why AUTO_MIGRATE is used.
+services:
+  - type: web
+    name: excel-connect-hub-api
+    runtime: node
+    plan: free
+    # Put the API in the region closest to your Supabase project to keep database
+    # round trips short. One of: oregon, ohio, virginia, frankfurt, singapore.
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Render's default PORT is 10000 and the app reads PORT, so it is not set here.
+      - key: TRUST_PROXY
+        value: "1"
+      # Free plan has no shell or pre-deploy step: apply the (idempotent)
+      # migration when the single instance boots. Remove once a shell is available.
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      # Database: the Supabase SESSION POOLER string (IPv4), see docs/STAGING.md.
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SSL_CA
+        sync: false
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DB_RLS
+        value: "true"
+      # The exact origin of the staging frontend (no trailing slash).
+      - key: CLIENT_ORIGIN
+        sync: false
+      # This service's own public URL, https, no trailing slash.
+      - key: PUBLIC_API_ORIGIN
+        sync: false
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: media
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Comma-separated. Without an email sender the alert mail is only logged.
+      - key: ALERT_EMAILS
+        sync: false
+      - key: PAYMENTS_ENABLED
+        value: "false"

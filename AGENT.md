@@ -75,6 +75,8 @@ cd backend && JWT_SECRET=$(openssl rand -hex 32) node -e 'require("./src/app"); 
 - Publishing requires a verified email (`requireVerified` after `protect`). Put it on any new route that creates or edits public content; browsing, applying and enrolling stay open. Admins are held to the same rule (their confirmed email is the operator contact); admin-only actions are not gated, so an unverified admin can still moderate.
 - `npm audit fix --force` would downgrade Sequelize to v3 and push Next to v16. Do not run it blindly.
 - `db:reset` is destructive.
+- `AUTO_MIGRATE=true` runs the migration at boot for hosts with no shell (Render free). Single instance only. Staging is described in `docs/STAGING.md`; check a deployed copy with `scripts/smoke-staging.mjs`.
+- A non-allowed CORS origin must be refused with no CORS headers, never an `Error` (that became a 500 and an operator alert, S-19).
 
 ## Before you finish a task
 

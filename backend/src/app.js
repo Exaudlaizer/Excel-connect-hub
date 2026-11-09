@@ -57,7 +57,10 @@ app.use(
   cors({
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-      callback(new Error("Not allowed by CORS"));
+      // Refuse the standard way: no CORS headers, so the browser blocks the
+      // call. Passing an Error here made every stray Origin a 500, which is
+      // reported as a server fault (operator alert, Sentry).
+      callback(null, false);
     },
     credentials: true,
     // Browsers hide non-standard response headers from scripts unless they are

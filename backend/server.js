@@ -34,6 +34,14 @@ let server;
 async function start() {
   await connectDB();
 
+  // Opt-in, for a host with no shell or pre-deploy step (e.g. Render's free
+  // plan). The migration is idempotent, but two instances starting at once would
+  // race, so this is for a single instance; with a shell, run `npm run db:migrate`.
+  if (process.env.AUTO_MIGRATE === "true") {
+    console.log("AUTO_MIGRATE is on: applying the database migration before starting.");
+    await require("./src/scripts/migrate").runMigrations();
+  }
+
   // Both of these must settle before the app module is loaded: the limiters are
   // built at require time and need to know which store they are using, and a
   // bad SMTP password should be reported at boot rather than discovered by the

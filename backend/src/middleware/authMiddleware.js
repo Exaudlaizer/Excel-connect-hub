@@ -16,7 +16,7 @@ async function protect(req, res, next) {
       include: [{ model: Subscription, as: "subscription" }]
     });
 
-    if (!user || user.status !== "active") {
+    if (!user || user.status !== "active" || user.sessionVersion !== (decoded.sessionVersion ?? 0)) {
       return res.status(401).json({ message: "Invalid authenticated user" });
     }
 
@@ -41,7 +41,7 @@ async function optionalProtect(req, _res, next) {
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findByPk(decoded.id);
-      if (user && user.status === "active") req.user = user;
+      if (user && user.status === "active" && user.sessionVersion === (decoded.sessionVersion ?? 0)) req.user = user;
     }
   } catch (error) {
     req.user = null;

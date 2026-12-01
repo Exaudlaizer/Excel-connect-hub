@@ -17,6 +17,8 @@ require("dotenv").config();
 
 const { sequelize } = require("../config/db");
 
+require("../models");
+
 const steps = [];
 
 function step(name, sql) {
@@ -303,6 +305,8 @@ step(
    of them was doing a sequential scan. These are the exact access paths the
    controllers use.
    ------------------------------------------------------------------------- */
+step("users: add session version", `ALTER TABLE users ADD COLUMN IF NOT EXISTS "sessionVersion" INTEGER NOT NULL DEFAULT 0;`);
+
 const indexes = [
   ["users_role_idx", `users (role)`],
   ["users_status_idx", `users (status)`],
@@ -338,10 +342,17 @@ async function run() {
   await sequelize.authenticate();
   console.log("Connected. Applying migration...\n");
 
-  for (const { name, sql } of steps) {
-    await sequelize.query(sql);
-    console.log(`  ok  ${name}`);
-  }
+  await sequelize.transaction(async (transaction) => {
+    // Serialize releases that target the same database.
+    await sequelize.query("SELECT pg_advisory_xact_lock(77100421)", { transaction });
+    const [rows] = await sequelize.query("SELECT to_regclass('users') AS existing", { transaction });
+    if (!rows[0].existing) await sequelize.sync({ transaction });
+
+    for (const { name, sql } of steps) {
+      await sequelize.query(sql, { transaction });
+      console.log(`  ok  ${name}`);
+    }
+  });
 
   console.log("\nMigration complete.");
   await sequelize.close();

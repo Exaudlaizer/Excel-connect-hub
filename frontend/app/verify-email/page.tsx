@@ -36,15 +36,6 @@ function VerifyEmailContent() {
   const address = signedIn ? user?.email || "" : email;
 
   useEffect(() => {
-    if (signedIn && user?.email) setEmail(user.email);
-  }, [signedIn, user?.email]);
-
-  // A signed-in account that is already confirmed has nothing to do here.
-  useEffect(() => {
-    if (signedIn && user?.emailVerified) setDone(true);
-  }, [signedIn, user?.emailVerified]);
-
-  useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setTimeout(() => setCooldown((value) => value - 1), 1000);
     return () => clearTimeout(timer);
@@ -118,7 +109,7 @@ function VerifyEmailContent() {
     }
   }
 
-  if (done) {
+  if (done || (signedIn && user?.emailVerified)) {
     return (
       <div className="animate-fade-rise mt-8 text-center" role="status">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-successSurface text-success">

@@ -17,7 +17,7 @@ function hashToken(rawToken) {
 }
 
 function resetLink(rawToken) {
-  const base = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+  const base = (process.env.CLIENT_ORIGIN || "http://localhost:3000").split(",")[0].trim().replace(/\/$/, "");
   return `${base}/reset-password?token=${rawToken}`;
 }
 
@@ -31,17 +31,15 @@ async function forgotPassword(req, res, next) {
       return res.json(GENERIC_RESPONSE);
     }
 
-    // Retire any outstanding tokens so only the newest link works.
-    await PasswordResetToken.update(
-      { usedAt: new Date() },
-      { where: { userId: user.id, usedAt: null } }
-    );
-
     const rawToken = crypto.randomBytes(32).toString("hex");
-    await PasswordResetToken.create({
-      userId: user.id,
-      tokenHash: hashToken(rawToken),
-      expiresAt: new Date(Date.now() + TOKEN_TTL_MINUTES * 60 * 1000)
+    await User.sequelize.transaction(async (transaction) => {
+      await User.findByPk(user.id, { transaction, lock: transaction.LOCK.UPDATE });
+      await PasswordResetToken.update({ usedAt: new Date() }, { where: { userId: user.id, usedAt: null }, transaction });
+      await PasswordResetToken.create({
+        userId: user.id,
+        tokenHash: hashToken(rawToken),
+        expiresAt: new Date(Date.now() + TOKEN_TTL_MINUTES * 60 * 1000)
+      }, { transaction });
     });
 
     await sendMail({
@@ -51,7 +49,7 @@ async function forgotPassword(req, res, next) {
         link: resetLink(rawToken),
         minutes: TOKEN_TTL_MINUTES
       })
-    });
+    }).catch(() => console.error("Password reset email delivery failed"));
 
     res.json(GENERIC_RESPONSE);
   } catch (error) {
@@ -63,31 +61,22 @@ async function resetPassword(req, res, next) {
   try {
     const { token, password } = req.body;
 
-    const record = await PasswordResetToken.findOne({
-      where: {
-        tokenHash: hashToken(String(token)),
-        usedAt: null,
-        expiresAt: { [Op.gt]: new Date() }
-      },
-      include: [{ model: User, as: "user" }]
+    const tokenHash = hashToken(String(token));
+    const candidate = await PasswordResetToken.findOne({ where: { tokenHash }, attributes: ["userId"] });
+    const completed = candidate && await User.sequelize.transaction(async (transaction) => {
+      const user = await User.findByPk(candidate.userId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!user || user.status !== "active") return false;
+      const record = await PasswordResetToken.findOne({
+        where: { tokenHash, usedAt: null, expiresAt: { [Op.gt]: new Date() } }, transaction
+      });
+      if (!record) return false;
+      await user.update({ password, sessionVersion: user.sessionVersion + 1 }, { transaction });
+      await PasswordResetToken.update({ usedAt: new Date() }, { where: { userId: user.id, usedAt: null }, transaction });
+      return true;
     });
-
-    if (!record || !record.user) {
+    if (!completed) {
       return res.status(400).json({ message: "This reset link is invalid or has expired. Request a new one." });
     }
-
-    if (record.user.status !== "active") {
-      return res.status(403).json({ message: "Account is suspended" });
-    }
-
-    // The User beforeUpdate hook re-hashes the password on change.
-    await record.user.update({ password });
-
-    // Burn the token, and any siblings, so a link cannot be replayed.
-    await PasswordResetToken.update(
-      { usedAt: new Date() },
-      { where: { userId: record.userId, usedAt: null } }
-    );
 
     res.json({ message: "Password updated. You can now log in with your new password." });
   } catch (error) {

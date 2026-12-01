@@ -17,7 +17,7 @@ const multer = require("multer");
  *   3. Size is capped by multer before the whole body is buffered.
  */
 
-const UPLOAD_DIR = path.join(__dirname, "..", "..", "uploads");
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, "..", "..", "uploads");
 const MAX_BYTES = 4 * 1024 * 1024;
 
 // SVG is deliberately absent: it can carry script and would execute in the
@@ -32,17 +32,9 @@ const ALLOWED = {
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const extension = ALLOWED[file.mimetype] || ".bin";
-    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`);
-  }
-});
-
 const uploadImage = multer({
-  storage,
-  limits: { fileSize: MAX_BYTES, files: 1 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BYTES, files: 1, fields: 0, parts: 2 },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED[file.mimetype]) return cb(null, true);
     const error = new Error("Only JPG, PNG, WebP, GIF and AVIF images are accepted.");
@@ -54,7 +46,7 @@ const uploadImage = multer({
 // multer reports its own failures through the middleware chain; translating
 // them here keeps the client-facing message readable instead of "LIMIT_FILE_SIZE".
 function handleUpload(req, res, next) {
-  uploadImage(req, res, (error) => {
+  uploadImage(req, res, async (error) => {
     if (error) {
       if (error.code === "LIMIT_FILE_SIZE") {
         return res.status(413).json({ message: "That image is larger than 4 MB. Please upload a smaller file." });
@@ -66,14 +58,19 @@ function handleUpload(req, res, next) {
       return res.status(400).json({ message: "Choose an image to upload." });
     }
 
-    // Absolute URL so the Next.js app can render it directly: the API and the
-    // frontend are served from different origins in development.
-    const base = process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get("host")}`;
-    res.status(201).json({
-      url: `${base}/uploads/${req.file.filename}`,
-      filename: req.file.filename,
-      size: req.file.size
-    });
+    try {
+      const { fileTypeFromBuffer } = await import("file-type");
+      const type = await fileTypeFromBuffer(req.file.buffer).catch(() => undefined);
+      if (!type || !ALLOWED[type.mime] || type.mime !== req.file.mimetype) {
+        return res.status(400).json({ message: "The image contents do not match its format." });
+      }
+      const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ALLOWED[type.mime]}`;
+      await fs.promises.writeFile(path.join(UPLOAD_DIR, filename), req.file.buffer, { flag: "wx" });
+      const base = process.env.PUBLIC_API_ORIGIN || `${req.protocol}://${req.get("host")}`;
+      res.status(201).json({ url: `${base}/uploads/${filename}`, filename, size: req.file.size });
+    } catch (failure) {
+      next(failure);
+    }
   });
 }
 
@@ -123,28 +120,4 @@ function localFilename(url) {
   return GENERATED_NAME.test(name) ? name : null;
 }
 
-/**
- * Deletes the files behind the given URLs, ignoring anything not ours.
- *
- * Never throws: losing a file is not a reason to fail the request that deleted
- * the record, and a missing file is the state we wanted anyway.
- */
-function removeUploads(urls) {
-  const removed = [];
-
-  for (const url of [].concat(urls).filter(Boolean)) {
-    const name = localFilename(url);
-    if (!name) continue;
-
-    try {
-      fs.unlinkSync(path.join(UPLOAD_DIR, name));
-      removed.push(name);
-    } catch (error) {
-      if (error.code !== "ENOENT") console.error(`Could not remove upload ${name}: ${error.message}`);
-    }
-  }
-
-  return removed;
-}
-
-module.exports = { handleUpload, removeUpload, removeUploads, localFilename, UPLOAD_DIR };
+module.exports = { handleUpload, removeUpload, localFilename, UPLOAD_DIR };

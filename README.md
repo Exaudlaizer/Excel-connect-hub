@@ -60,7 +60,6 @@ Then run the backend:
 cd backend
 npm install
 cp .env.example .env
-npm run dev
 ```
 
 Edit `.env`:
@@ -73,11 +72,11 @@ JWT_EXPIRES_IN=7d
 CLIENT_ORIGIN=http://localhost:3000
 ```
 
-In development, Sequelize runs `sync({ alter: true })` when the API starts. For production, use explicit migrations before deployment.
+After configuring the database, run `npm run db:migrate`, `npm run seed:plans`, then `npm run dev` from `backend/`.
 
 ### Create the first admin
 
-`POST /auth/register` only accepts the `student` and `company` roles, so the first
+`POST /auth/register` only accepts the `student`, `company`, and `mentor` roles, so the first
 administrator is created from the command line:
 
 ```bash
@@ -152,3 +151,7 @@ Authorization: Bearer <jwt-token>
 7. Use the company account to post jobs and courses.
 8. Use the admin account to approve pending content.
 9. Use the student account to apply and enroll.
+
+## Hosting
+
+Use `frontend` as the Vercel project root. Set `NEXT_PUBLIC_API_URL` to the HTTPS API origin followed by `/api` before building. The Render blueprint runs the API from `backend`. Supply the PostgreSQL connection, the public API origin and the exact frontend origin. Configure the email transport before enabling registration for real users. Configure shared Redis counters for multiple API instances. Uploaded images require durable storage across releases.

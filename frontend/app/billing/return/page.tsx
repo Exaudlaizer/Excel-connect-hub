@@ -19,32 +19,23 @@ import { useAuth } from "@/lib/auth";
 function ReturnContent() {
   const params = useSearchParams();
   const { token, status, refreshUser } = useAuth();
-  const [state, setState] = useState<"checking" | "active" | "failed">("checking");
-  const [message, setMessage] = useState("Confirming your payment…");
+  const [result, setState] = useState<"checking" | "active" | "failed">("checking");
+  const [resultMessage, setMessage] = useState("Confirming your payment…");
   const ran = useRef(false);
 
+  const txRef = params.get("tx_ref");
+  const transactionId = params.get("transaction_id");
+  const cancelled = params.get("status") === "cancelled";
+  let issue = "";
+  if (status === "unauthenticated") issue = "Please sign in to confirm your payment, then return to billing.";
+  else if (cancelled) issue = "The payment was cancelled.";
+  else if (!txRef) issue = "We could not find that payment.";
+  const state = issue ? "failed" : result;
+  const message = issue || resultMessage;
+
   useEffect(() => {
-    // The token is read from storage during auth bootstrap; confirming before
-    // that finishes would send an unauthenticated request.
-    if (status === "loading") return;
-    if (ran.current) return;
+    if (status !== "authenticated" || issue || ran.current) return;
     ran.current = true;
-
-    if (status === "unauthenticated") {
-      setState("failed");
-      setMessage("Please sign in to confirm your payment, then return to billing.");
-      return;
-    }
-
-    const txRef = params.get("tx_ref");
-    const transactionId = params.get("transaction_id");
-    const gatewayStatus = params.get("status");
-
-    if (!txRef || gatewayStatus === "cancelled") {
-      setState("failed");
-      setMessage(gatewayStatus === "cancelled" ? "The payment was cancelled. Nothing was charged." : "We could not find that payment.");
-      return;
-    }
 
     api<{ status: string; message: string }>("/billing/confirm", {
       method: "POST",
@@ -60,7 +51,7 @@ function ReturnContent() {
         setState("failed");
         setMessage(err instanceof ApiError ? err.message : "We could not confirm that payment.");
       });
-  }, [params, token, status, refreshUser]);
+  }, [txRef, transactionId, issue, token, status, refreshUser]);
 
   return (
     <div className="card card-pad-lg mx-auto max-w-md text-center">

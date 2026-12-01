@@ -33,6 +33,7 @@ function getTransport() {
     port,
     // 465 is implicit TLS; 587 and 25 start plaintext and upgrade via STARTTLS.
     secure: port === 465,
+    requireTLS: process.env.NODE_ENV === "production",
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     pool: true,
     maxConnections: 3
@@ -49,7 +50,7 @@ function getTransport() {
  */
 async function verifyTransport() {
   if (!smtpConfigured()) {
-    console.log("Mail: no SMTP configured — messages will be printed to this console.");
+    console.log("Mail: no SMTP configured.");
     return false;
   }
 
@@ -60,7 +61,7 @@ async function verifyTransport() {
     return true;
   } catch (error) {
     console.error(`Mail: SMTP configured but not usable — ${error.message}`);
-    console.error("Mail: falling back to console output so the app still runs.");
+    
     cachedTransport = undefined;
     return false;
   }
@@ -84,6 +85,7 @@ function sendViaConsole({ to, subject, text }) {
 
 async function sendMail({ to, subject, text, html }) {
   if (!smtpConfigured()) {
+    if (process.env.NODE_ENV === "production") throw new Error("Email delivery unavailable");
     sendViaConsole({ to, subject, text });
     return { delivered: false, transport: "console" };
   }
@@ -97,6 +99,7 @@ async function sendMail({ to, subject, text, html }) {
     // logged, and the message is echoed so a developer can still complete the
     // flow locally.
     console.error(`Mail: could not send to ${to} — ${error.message}`);
+    if (process.env.NODE_ENV === "production") throw new Error("Email delivery unavailable");
     sendViaConsole({ to, subject, text });
     return { delivered: false, transport: "console", error: error.message };
   }

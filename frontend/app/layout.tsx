@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProviders } from "@/components/AppProviders";
-import { DEFAULT_THEME, themeBootstrapScript } from "@/components/ThemeProvider";
+import { DEFAULT_THEME, themeBootstrapScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Excel Connect Hub",

@@ -4,6 +4,7 @@ function signToken(user) {
   return jwt.sign(
     {
       id: user.id,
+      sessionVersion: user.sessionVersion,
       role: user.role
     },
     process.env.JWT_SECRET,

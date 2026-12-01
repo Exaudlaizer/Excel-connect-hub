@@ -305,6 +305,8 @@ step(
    of them was doing a sequential scan. These are the exact access paths the
    controllers use.
    ------------------------------------------------------------------------- */
+step("users: add session version", `ALTER TABLE users ADD COLUMN IF NOT EXISTS "sessionVersion" INTEGER NOT NULL DEFAULT 0;`);
+
 const indexes = [
   ["users_role_idx", `users (role)`],
   ["users_status_idx", `users (status)`],

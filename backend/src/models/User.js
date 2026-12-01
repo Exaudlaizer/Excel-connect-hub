@@ -32,6 +32,7 @@ const User = sequelize.define(
       type: DataTypes.ENUM("active", "suspended"),
       defaultValue: "active"
     },
+    sessionVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     emailVerified: {
       type: DataTypes.BOOLEAN,
       defaultValue: false

@@ -142,7 +142,7 @@ async function requestCodePublic(req, res, next) {
     const user = await User.findOne({ where: { email } });
 
     if (user && user.status === "active") {
-      await issueCode(user, "email");
+      await issueCode(user, "email").catch(() => console.error("Verification email delivery failed"));
     }
 
     res.json({

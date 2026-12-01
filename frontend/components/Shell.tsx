@@ -73,6 +73,10 @@ function isActive(pathname: string | null, href: string) {
 
 export function Shell({ children, roles }: { children: React.ReactNode; roles?: Role[] }) {
   const pathname = usePathname();
+  return <RouteShell key={pathname} pathname={pathname} roles={roles}>{children}</RouteShell>;
+}
+
+function RouteShell({ children, roles, pathname }: { children: React.ReactNode; roles?: Role[]; pathname: string | null }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,13 +85,6 @@ export function Shell({ children, roles }: { children: React.ReactNode; roles?: 
   const visibleNav = NAV.filter((item) => !item.roles || (user ? item.roles.includes(user.role) : false));
   const primaryNav = visibleNav.filter((item) => MOBILE_PRIMARY.includes(item.href));
   const current = visibleNav.find((item) => isActive(pathname, item.href));
-
-  // Any navigation closes whatever was open, so a menu never survives a route
-  // change and hangs over the new page.
-  useEffect(() => {
-    setMenuOpen(false);
-    setSheetOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!sheetOpen) return;

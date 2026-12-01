@@ -3,8 +3,8 @@ services:
     name: excel-connect-hub-api
     runtime: node
     rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm ci
+    startCommand: npm run db:migrate && npm run seed:plans && npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV

@@ -151,3 +151,7 @@ Authorization: Bearer <jwt-token>
 7. Use the company account to post jobs and courses.
 8. Use the admin account to approve pending content.
 9. Use the student account to apply and enroll.
+
+## Hosting
+
+Use `frontend` as the Vercel project root. Set `NEXT_PUBLIC_API_URL` to the HTTPS API origin followed by `/api` before building. The Render blueprint runs the API from `backend`. Supply the PostgreSQL connection, the public API origin and the exact frontend origin. Configure the email transport before enabling registration for real users. Configure shared Redis counters for multiple API instances. Uploaded images require durable storage across releases.

@@ -13,8 +13,6 @@ require("dotenv").config();
 
 const { sequelize } = require("../config/db");
 const Plan = require("../models/Plan");
-const Subscription = require("../models/Subscription");
-const User = require("../models/User");
 const { PLANS } = require("../config/billing");
 
 async function run() {
@@ -27,16 +25,13 @@ async function run() {
   }
 
   // Backfill: any account without a subscription gets a Free one.
-  const users = await User.findAll({ attributes: ["id"] });
-  let backfilled = 0;
-  for (const user of users) {
-    const [, created] = await Subscription.findOrCreate({
-      where: { userId: user.id },
-      defaults: { userId: user.id, planKey: "free", status: "active", provider: "none" }
-    });
-    if (created) backfilled += 1;
-  }
-  console.log(`\nBackfilled ${backfilled} account(s) onto the Free plan.`);
+  await sequelize.query(`
+    INSERT INTO subscriptions (id, "userId", "planKey", status, provider, "createdAt", "updatedAt")
+    SELECT gen_random_uuid(), u.id, 'free', 'active', 'none', NOW(), NOW()
+    FROM users u
+    WHERE NOT EXISTS (SELECT 1 FROM subscriptions s WHERE s."userId" = u.id)
+    ON CONFLICT ("userId") DO NOTHING
+  `);
   console.log("Done.");
 }
 

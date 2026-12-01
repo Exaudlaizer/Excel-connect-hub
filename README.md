@@ -60,7 +60,6 @@ Then run the backend:
 cd backend
 npm install
 cp .env.example .env
-npm run dev
 ```
 
 Edit `.env`:
@@ -73,11 +72,11 @@ JWT_EXPIRES_IN=7d
 CLIENT_ORIGIN=http://localhost:3000
 ```
 
-In development, Sequelize runs `sync({ alter: true })` when the API starts. For production, use explicit migrations before deployment.
+After configuring the database, run `npm run db:migrate`, `npm run seed:plans`, then `npm run dev` from `backend/`.
 
 ### Create the first admin
 
-`POST /auth/register` only accepts the `student` and `company` roles, so the first
+`POST /auth/register` only accepts the `student`, `company`, and `mentor` roles, so the first
 administrator is created from the command line:
 
 ```bash

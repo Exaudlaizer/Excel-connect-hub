@@ -37,16 +37,15 @@ async function register(req, res, next) {
     }
 
     const safeRole = SELF_SERVICE_ROLES.includes(role) ? role : "student";
-    const user = await User.create({
-      name,
-      email,
-      password,
-      role: safeRole,
-      phone: phone ? String(phone).trim() : null
+    const user = await User.sequelize.transaction(async (transaction) => {
+      const member = await User.create({
+        name, email, password, role: safeRole, phone: phone ? String(phone).trim() : null
+      }, { transaction });
+      await Subscription.create({
+        userId: member.id, planKey: "free", status: "active", provider: "none"
+      }, { transaction });
+      return member;
     });
-    // Every account starts on the Free plan. Created here so the record exists
-    // from the first request rather than being lazily backfilled later.
-    await Subscription.create({ userId: user.id, planKey: "free", status: "active", provider: "none" });
 
     // Delivered by email; a failure here must not fail the registration, the
     // user can request another code from the verification screen.

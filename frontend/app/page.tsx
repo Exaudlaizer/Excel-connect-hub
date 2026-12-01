@@ -63,12 +63,12 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-surface">
       <header className="glass-bar sticky top-0 z-20">
-        <nav className="container-marketing flex items-center justify-between gap-4 py-4">
+        <nav className="container-marketing flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 sm:py-4">
           <Link href="/" className="focus-ring flex items-center gap-3 rounded-xl">
             <Logo size={38} />
             <span className="min-w-0">
               <span className="block font-display text-base font-bold leading-tight text-ink">Excel Connect Hub</span>
-              <span className="block text-[10px] font-semibold tracking-[0.16em] text-muted">
+              <span className="block hidden text-[10px] font-semibold tracking-[0.16em] text-muted sm:block">
                 LEARN · CONNECT · GROW
               </span>
             </span>
@@ -88,11 +88,11 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2">
             <ThemeSwitcher />
-            <Link href="/login" className="btn btn-ghost btn-sm focus-ring hidden sm:inline-flex">
+            <Link href="/login" className="btn btn-ghost btn-sm focus-ring inline-flex">
               Sign in
             </Link>
             <Link href="/signup" className="btn btn-primary btn-sm focus-ring">
-              Get Started
+              Join
             </Link>
           </div>
         </nav>
